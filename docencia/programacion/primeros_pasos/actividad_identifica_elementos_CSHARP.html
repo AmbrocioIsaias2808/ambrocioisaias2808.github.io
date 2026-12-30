@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Identifica los elementos del código · C#</title>
+<style>
+  :root{
+    --azul:#123a6b;
+    --azul-osc:#0d2b50;
+    --azul-claro:#2f5f9e;
+    --arena:#eef2f7;
+    --tinta:#1c2733;
+    --linea:#d3ddea;
+    --ok:#1f7a4d;
+    --ok-bg:#e4f4ec;
+    --err:#b23a3a;
+    --err-bg:#fbe9e9;
+    --c-cabecera:#2f6f9f;
+    --c-comentario:#6b8f3d;
+    --c-tipo:#b06c00;
+    --c-variable:#7a3fb0;
+    --c-constante:#0e6b8c;
+    --c-reservada:#b0367e;
+    --c-literal:#c0392b;
+    --c-operador:#0f766e;
+    --code-bg:#fbfcfe;
+    --code-num:#a9b6c6;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;background:var(--arena);color:var(--tinta);line-height:1.5;-webkit-font-smoothing:antialiased}
+  header.top{background:var(--azul);color:#fff;padding:16px 22px;display:flex;align-items:center;gap:16px;box-shadow:0 2px 0 var(--azul-osc)}
+  header.top .logo{background:#fff;border-radius:8px;padding:6px 10px;display:flex;align-items:center;flex-shrink:0}
+  header.top .logo img{height:34px;display:block}
+  header.top h1{font-size:1.05rem;margin:0;font-weight:600;letter-spacing:.2px}
+  header.top p{margin:2px 0 0;font-size:.78rem;opacity:.85}
+  header.top .lang{margin-left:auto;background:var(--azul-claro);padding:6px 12px;border-radius:999px;font-size:.78rem;font-weight:700;letter-spacing:.5px;flex-shrink:0}
+  .wrap{max-width:1100px;margin:0 auto;padding:22px 18px 60px}
+
+  .intro{background:#fff;border:1px solid var(--linea);border-radius:14px;padding:18px 20px;margin-bottom:20px}
+  .intro h2{margin:0 0 6px;font-size:1.1rem;color:var(--azul)}
+  .intro p{margin:6px 0;font-size:.92rem}
+  .intro .steps{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px}
+  .intro .steps div{flex:1 1 200px;background:var(--arena);border-radius:10px;padding:10px 12px;font-size:.85rem;border-left:4px solid var(--azul-claro)}
+  .intro .steps b{color:var(--azul)}
+
+  .levelbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+  .levelbar button{border:1px solid var(--linea);background:#fff;color:var(--tinta);padding:8px 14px;border-radius:999px;cursor:pointer;font-size:.85rem;font-weight:600;transition:all .15s}
+  .levelbar button:hover{border-color:var(--azul-claro)}
+  .levelbar button.active{background:var(--azul);color:#fff;border-color:var(--azul)}
+  .levelbar button .done{color:#7ee0a8;font-weight:800}
+
+  .layout{display:grid;grid-template-columns:1.35fr .9fr;gap:20px;align-items:start}
+  @media(max-width:860px){.layout{grid-template-columns:1fr}}
+
+  .codecard{background:var(--code-bg);border:1px solid var(--linea);border-radius:14px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+  .codecard .bar{background:#e3eaf3;padding:8px 14px;font-size:.78rem;color:#5c6a7a;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--linea)}
+  .codecard .bar .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
+  pre.code{margin:0;padding:14px 10px 16px;overflow-x:auto;font-family:"Consolas","SF Mono",Menlo,"Courier New",monospace;font-size:.86rem;line-height:1.7}
+  pre.code .ln{display:flex;white-space:pre}
+  pre.code .num{color:var(--code-num);width:2.4em;text-align:right;padding-right:14px;user-select:none;flex-shrink:0}
+  pre.code .content{white-space:pre}
+
+  .tok{cursor:pointer;border-radius:4px;padding:0 1px;border-bottom:2px dotted transparent;transition:background .12s}
+  .tok:hover{background:#ffe9b0}
+  .tok.tagged{border-bottom-width:0;color:#fff;padding:1px 4px;font-weight:600}
+  .tok.correct{background:var(--ok)!important;color:#fff!important;box-shadow:0 0 0 2px #0c5c37 inset;padding:1px 4px;font-weight:600}
+  .tok.wrong{background:var(--err)!important;color:#fff!important;box-shadow:0 0 0 2px #7d2020 inset;padding:1px 4px;font-weight:600}
+  .tok.missed{background:#fff;color:var(--err)!important;box-shadow:0 0 0 2px var(--err) inset;padding:1px 4px;font-weight:600;text-decoration:underline wavy var(--err)}
+  .tok.reveal{padding:1px 4px;color:#fff;font-weight:600}
+  .t-cabecera.tagged,.reveal.t-cabecera{background:var(--c-cabecera)}
+  .t-comentario.tagged,.reveal.t-comentario{background:var(--c-comentario)}
+  .t-tipo.tagged,.reveal.t-tipo{background:var(--c-tipo)}
+  .t-variable.tagged,.reveal.t-variable{background:var(--c-variable)}
+  .t-constante.tagged,.reveal.t-constante{background:var(--c-constante)}
+  .t-reservada.tagged,.reveal.t-reservada{background:var(--c-reservada)}
+  .t-literal.tagged,.reveal.t-literal{background:var(--c-literal)}
+  .t-operador.tagged,.reveal.t-operador{background:var(--c-operador)}
+  .plain{color:#54606b}
+
+  .side{position:sticky;top:16px}
+  .palette{background:#fff;border:1px solid var(--linea);border-radius:14px;padding:16px;margin-bottom:16px}
+  .palette h3{margin:0 0 4px;font-size:.95rem;color:var(--azul)}
+  .palette .hint{font-size:.78rem;color:#7a8494;margin:0 0 12px}
+  .cats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .cat{display:flex;align-items:center;gap:8px;border:1px solid var(--linea);border-radius:10px;padding:8px 10px;cursor:pointer;font-size:.82rem;font-weight:600;background:#fff;transition:all .12s;text-align:left}
+  .cat:hover{transform:translateY(-1px);box-shadow:0 3px 8px rgba(0,0,0,.07)}
+  .cat.active{color:#fff;border-color:transparent}
+  .cat .sw{width:14px;height:14px;border-radius:4px;flex-shrink:0}
+  .cat.c-cabecera .sw{background:var(--c-cabecera)} .cat.c-cabecera.active{background:var(--c-cabecera)}
+  .cat.c-comentario .sw{background:var(--c-comentario)} .cat.c-comentario.active{background:var(--c-comentario)}
+  .cat.c-tipo .sw{background:var(--c-tipo)} .cat.c-tipo.active{background:var(--c-tipo)}
+  .cat.c-variable .sw{background:var(--c-variable)} .cat.c-variable.active{background:var(--c-variable)}
+  .cat.c-constante .sw{background:var(--c-constante)} .cat.c-constante.active{background:var(--c-constante)}
+  .cat.c-reservada .sw{background:var(--c-reservada)} .cat.c-reservada.active{background:var(--c-reservada)}
+  .cat.c-literal .sw{background:var(--c-literal)} .cat.c-literal.active{background:var(--c-literal)}
+  .cat.c-operador .sw{background:var(--c-operador)} .cat.c-operador.active{background:var(--c-operador)}
+
+  .tools{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+  .tools button{flex:1;border:none;border-radius:10px;padding:10px;cursor:pointer;font-weight:700;font-size:.85rem}
+  .btn-check{background:var(--azul);color:#fff}
+  .btn-check:hover{background:var(--azul-osc)}
+  .btn-clear{background:#e3eaf3;color:var(--tinta)}
+  .btn-clear:hover{background:#d3ddea}
+  .btn-erase{background:#fff;color:var(--err);border:1px solid var(--err)!important}
+  .btn-reveal{background:#fff;color:var(--azul);border:1px dashed var(--azul)!important;display:none}
+  .btn-reveal.show{display:block}
+
+  .score{background:#fff;border:1px solid var(--linea);border-radius:14px;padding:16px}
+  .score h3{margin:0 0 10px;font-size:.95rem;color:var(--azul)}
+  .scoreval{font-size:2rem;font-weight:800;color:var(--azul);line-height:1}
+  .scoreval small{font-size:.9rem;color:#7a8494;font-weight:600}
+  .fb{margin-top:10px;font-size:.85rem;padding:10px;border-radius:10px;display:none}
+  .fb.show{display:block}
+  .fb.good{background:var(--ok-bg);color:var(--ok)}
+  .fb.mid{background:#fff6e0;color:#8a5a00}
+  .legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:10px;font-size:.75rem;color:#5c6a7a}
+  .legend span{display:inline-flex;align-items:center;gap:5px}
+  .legend i{width:12px;height:12px;border-radius:3px;display:inline-block}
+  .msg{font-size:.82rem;color:#5c6a7a;margin-top:8px}
+
+  .glossary{margin-top:20px;background:#fff;border:1px solid var(--linea);border-radius:14px;padding:16px 20px}
+  .glossary h3{margin:0 0 4px;color:var(--azul);font-size:1rem}
+  .glossary .sub{font-size:.8rem;color:#7a8494;margin:0 0 12px}
+  .glossary dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:8px 14px;font-size:.85rem}
+  .glossary dt{font-weight:700;display:flex;align-items:center;gap:7px}
+  .glossary dt .sw{width:12px;height:12px;border-radius:3px}
+  .glossary dd{margin:0;color:#5a6472}
+  footer{text-align:center;font-size:.75rem;color:#8894a4;padding:24px 0 8px}
+  .selinfo{font-size:.8rem;color:var(--azul);font-weight:600;min-height:1.2em;margin:2px 0 0}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="logo"><img src="data:image/png;base64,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" alt="TecNM"></div>
+  <div>
+    <h1>Identifica los elementos del código</h1>
+    <p>Actividad interactiva · Lenguaje C#</p>
+  </div>
+  <div class="lang">C#</div>
+</header>
+
+<div class="wrap">
+  <section class="intro">
+    <h2>¿Cómo funciona?</h2>
+    <p>Cada palabra o símbolo del programa es un <b>token</b> que puedes tocar. Clasifica los tokens según la categoría a la que pertenecen.</p>
+    <div class="steps">
+      <div><b>1.</b> Elige una <b>categoría</b> en la paleta de la derecha.</div>
+      <div><b>2.</b> Toca en el código los tokens de esa categoría. Se pintarán del color elegido.</div>
+      <div><b>3.</b> Pulsa <b>Verificar</b>: verás en <b>verde</b> los aciertos y en <b>rojo</b> los errores.</div>
+    </div>
+  </section>
+
+  <div class="levelbar" id="levelbar"></div>
+
+  <div class="layout">
+    <div>
+      <div class="codecard">
+        <div class="bar">
+          <span><span class="dot" style="background:#e0605e"></span><span class="dot" style="background:#e9b64a"></span><span class="dot" style="background:#69b37a"></span> <span id="filename">programa.cs</span></span>
+          <span id="progtitle" style="font-weight:600"></span>
+        </div>
+        <pre class="code" id="codebox"></pre>
+      </div>
+    </div>
+
+    <aside class="side">
+      <div class="palette">
+        <h3>Categorías</h3>
+        <p class="hint">Selecciona una y luego toca los tokens en el código.</p>
+        <div class="cats" id="cats"></div>
+        <p class="selinfo" id="selinfo">Categoría activa: ninguna</p>
+        <div class="tools">
+          <button class="btn-check" onclick="verificar()">Verificar</button>
+          <button class="btn-clear" onclick="reiniciar()">Reiniciar</button>
+        </div>
+        <div class="tools">
+          <button class="btn-erase" onclick="modoBorrar()" id="eraseBtn">Modo borrar: OFF</button>
+          <button class="btn-reveal" onclick="verRespuestas()" id="revealBtn">Ver respuestas</button>
+        </div>
+      </div>
+
+      <div class="score">
+        <h3>Resultado</h3>
+        <div class="scoreval"><span id="pts">0</span><small>/<span id="total">0</span> tokens</small></div>
+        <div class="fb" id="fb"></div>
+        <div class="legend" id="legend" style="display:none">
+          <span><i style="background:var(--ok)"></i>Correcto</span>
+          <span><i style="background:var(--err)"></i>Incorrecto</span>
+          <span><i style="background:#fff;box-shadow:0 0 0 2px var(--err) inset"></i>Faltó clasificar</span>
+        </div>
+        <p class="msg" id="msg">Aún no has verificado. Clasifica al menos un token.</p>
+      </div>
+    </aside>
+  </div>
+
+  <div class="glossary">
+    <h3>Antes de empezar: recupera lo que estudiaste</h3>
+    <p class="sub">Estas preguntas guía te ayudan a decidir. Respóndelas mentalmente con lo visto en clase y en tus tareas; aquí no está la respuesta.</p>
+    <dl>
+      <dt><span class="sw" style="background:var(--c-cabecera)"></span>Cabecera</dt>
+      <dd>¿Qué línea se escribe al inicio para dar acceso a las clases del sistema, antes de declarar la clase y <code>Main()</code>?</dd>
+      <dt><span class="sw" style="background:var(--c-comentario)"></span>Comentario</dt>
+      <dd>¿Qué parte del texto <em>no</em> ejecuta el programa? Recuerda las dos formas de escribirlo que revisamos.</dd>
+      <dt><span class="sw" style="background:var(--c-tipo)"></span>Tipo de dato</dt>
+      <dd>¿Qué palabra decide si algo guarda un número entero, un decimal, un carácter o un texto?</dd>
+      <dt><span class="sw" style="background:var(--c-variable)"></span>Variable</dt>
+      <dd>¿Cuál es el nombre que <em>tú</em> inventas para guardar un dato que puede cambiar durante la ejecución?</dd>
+      <dt><span class="sw" style="background:var(--c-constante)"></span>Constante</dt>
+      <dd>Se parece a una variable, pero su valor queda fijo. ¿Qué palabra colocamos delante para impedir que cambie?</dd>
+      <dt><span class="sw" style="background:var(--c-reservada)"></span>Palabra reservada</dt>
+      <dd>¿Qué palabras tienen un significado fijo en el lenguaje y no puedes usar como nombre propio? Piensa en las que controlan el flujo o declaran cosas.</dd>
+      <dt><span class="sw" style="background:var(--c-literal)"></span>Literal</dt>
+      <dd>¿Qué valores aparecen escritos <em>tal cual</em> en el código y nunca cambian? Observa números, caracteres y textos entre comillas.</dd>
+      <dt><span class="sw" style="background:var(--c-operador)"></span>Operador</dt>
+      <dd>¿Qué símbolos hacen algo con los datos: comparar, asignar, sumar o mover información hacia/desde la pantalla?</dd>
+    </dl>
+  </div>
+
+  <footer>Tecnológico Nacional de México · Actividad didáctica offline · Uso educativo</footer>
+</div>
+
+<script>
+const CATS = [
+  {id:"cabecera",   label:"Cabecera"},
+  {id:"comentario", label:"Comentario"},
+  {id:"tipo",       label:"Tipo de dato"},
+  {id:"variable",   label:"Variable"},
+  {id:"constante",  label:"Constante"},
+  {id:"reservada",  label:"Palabra reservada"},
+  {id:"literal",    label:"Literal"},
+  {id:"operador",   label:"Operador"},
+];
+const n = t => ({t, c:null});
+const k = (t,c) => ({t, c});
+
+
+const PROG1 = {
+  name:"Programa1.cs",
+  title:"Nivel 1 · Licencia de conducir",
+  lines:[
+    [k("using","cabecera"), n(" "), k("System","cabecera"), n(";")],
+    [n("")],
+    [k("class","reservada"), n(" Licencia {")],
+    [n("    "), k("static","reservada"), n(" "), k("void","tipo"), n(" Main(){")],
+    [n("")],
+    [n("        "), k("// area de declaracion de variables","comentario")],
+    [n("        "), k("string","tipo"), n(" "), k("nombre","variable"), n(";")],
+    [n("        "), k("int","tipo"), n(" "), k("edad","variable"), n(";")],
+    [n("        "), k("char","tipo"), n(" "), k("licencia","variable"), n(";")],
+    [n("")],
+    [n("        "), n("Console.WriteLine("), k("\"Escribe tu nombre\"", "literal"), n(");")],
+    [n("        "), k("nombre","variable"), n(" "), k("=","operador"), n(" Console.ReadLine();")],
+    [n("        "), n("Console.WriteLine("), k("\"Escribe tu edad\"", "literal"), n(");")],
+    [n("        "), k("edad","variable"), n(" "), k("=","operador"), n(" int.Parse(Console.ReadLine());")],
+    [n("")],
+    [n("        "), k("if","reservada"), n("("), k("edad","variable"), n(" "), k(">=","operador"), n(" "), k("16","literal"), n("){")],
+    [n("            "), n("Console.WriteLine("), k("nombre","variable"), n(" "), k("+","operador"), n(" "), k("\" tiene derecho a licencia\"", "literal"), n(");")],
+    [n("            "), k("licencia","variable"), n(" "), k("=","operador"), n(" char.Parse(Console.ReadLine());")],
+    [n("")],
+    [n("            "), k("if","reservada"), n("("), k("licencia","variable"), n(" "), k("==","operador"), n(" "), k("'E'","literal"), n(" "), k("||","operador"), n(" "), k("licencia","variable"), n(" "), k("==","operador"), n(" "), k("'e'","literal"), n("){")],
+    [n("                "), n("Console.WriteLine("), k("\"Paga 200 pesos\"", "literal"), n(");")],
+    [n("            }"), k("else","reservada"), n("{")],
+    [n("                "), n("Console.WriteLine("), k("\"Paga 500 pesos\"", "literal"), n(");")],
+    [n("            }")],
+    [n("        }"), k("else","reservada"), n("{")],
+    [n("            "), n("Console.WriteLine("), k("\"No se entrega licencia\"", "literal"), n(");")],
+    [n("        }")],
+    [n("    }")],
+    [n("}")],
+  ]
+};
+const PROG2 = {
+  name:"Circulo.cs",
+  title:"Nivel 2 · Área de un círculo",
+  lines:[
+    [k("using","cabecera"), n(" "), k("System","cabecera"), n(";")],
+    [n("")],
+    [k("class","reservada"), n(" Circulo {")],
+    [n("    "), k("static","reservada"), n(" "), k("void","tipo"), n(" Main(){")],
+    [n("        "), k("const","reservada"), n(" "), k("float","tipo"), n(" "), k("pi","constante"), n(" "), k("=","operador"), n(" "), k("3.1416f","literal"), n(";")],
+    [n("        "), k("float","tipo"), n(" "), k("radio","variable"), n(", "), k("area","variable"), n(";")],
+    [n("")],
+    [n("        "), n("Console.WriteLine("), k("\"Introduce el radio: \"", "literal"), n(");")],
+    [n("        "), k("radio","variable"), n(" "), k("=","operador"), n(" float.Parse(Console.ReadLine());")],
+    [n("")],
+    [n("        "), k("area","variable"), n(" "), k("=","operador"), n(" "), k("pi","constante"), n(" "), k("*","operador"), n(" "), k("radio","variable"), n(" "), k("*","operador"), n(" "), k("radio","variable"), n(";")],
+    [n("")],
+    [n("        "), n("Console.WriteLine("), k("\"El area es: \"", "literal"), n(" "), k("+","operador"), n(" "), k("area","variable"), n(");")],
+    [n("    }")],
+    [n("}")],
+  ]
+};
+const PROG3 = {
+  name:"Promedio.cs",
+  title:"Nivel 3 · Promedio de calificaciones",
+  lines:[
+    [k("using","cabecera"), n(" "), k("System","cabecera"), n(";")],
+    [n("")],
+    [k("/* Promedio de 3 calificaciones */","comentario")],
+    [k("class","reservada"), n(" Promedio {")],
+    [n("    "), k("static","reservada"), n(" "), k("void","tipo"), n(" Main(){")],
+    [n("        "), k("int","tipo"), n(" "), k("i","variable"), n(";")],
+    [n("        "), k("float","tipo"), n(" "), k("calif","variable"), n(", "), k("suma","variable"), n(" "), k("=","operador"), n(" "), k("0","literal"), n(", "), k("prom","variable"), n(";")],
+    [n("")],
+    [n("        "), k("for","reservada"), n("("), k("i","variable"), n(" "), k("=","operador"), n(" "), k("1","literal"), n("; "), k("i","variable"), n(" "), k("<=","operador"), n(" "), k("3","literal"), n("; "), k("i","variable"), n("++){"), n("  "), k("// recorre 3 veces","comentario")],
+    [n("            "), n("Console.WriteLine("), k("\"Calificacion: \"", "literal"), n(");")],
+    [n("            "), k("calif","variable"), n(" "), k("=","operador"), n(" float.Parse(Console.ReadLine());")],
+    [n("            "), k("suma","variable"), n(" "), k("=","operador"), n(" "), k("suma","variable"), n(" "), k("+","operador"), n(" "), k("calif","variable"), n(";")],
+    [n("        }")],
+    [n("")],
+    [n("        "), k("prom","variable"), n(" "), k("=","operador"), n(" "), k("suma","variable"), n(" "), k("/","operador"), n(" "), k("3","literal"), n(";")],
+    [n("        "), n("Console.WriteLine("), k("\"Promedio: \"", "literal"), n(" "), k("+","operador"), n(" "), k("prom","variable"), n(");")],
+    [n("    }")],
+    [n("}")],
+  ]
+};
+const PROGRAMS=[PROG1,PROG2,PROG3];
+
+
+let progIdx=0, activeCat=null, erasing=false, answers={}, solvedFlags={}, attempted={};
+
+function renderLevels(){
+  const bar=document.getElementById("levelbar"); bar.innerHTML="";
+  PROGRAMS.forEach((p,i)=>{
+    const b=document.createElement("button");
+    b.className="lvl"+(i===progIdx?" active":"");
+    b.innerHTML=p.title.split("·")[0].trim()+(solvedFlags[i]?' <span class="done">&#10003;</span>':"");
+    b.onclick=()=>{progIdx=i;resetState();renderAll();};
+    bar.appendChild(b);
+  });
+}
+function renderCats(){
+  const box=document.getElementById("cats"); box.innerHTML="";
+  CATS.forEach(c=>{
+    const el=document.createElement("button");
+    el.className="cat c-"+c.id+(activeCat===c.id?" active":"");
+    el.innerHTML='<span class="sw"></span>'+c.label;
+    el.onclick=()=>{activeCat=(activeCat===c.id?null:c.id);erasing=false;syncEraseBtn();renderCats();updateSelInfo();};
+    box.appendChild(el);
+  });
+}
+function updateSelInfo(){
+  const el=document.getElementById("selinfo");
+  if(erasing){el.textContent="Modo borrar activo: toca un token para quitar su etiqueta.";return;}
+  const c=CATS.find(x=>x.id===activeCat);
+  el.textContent="Categoría activa: "+(c?c.label:"ninguna");
+}
+function renderCode(){
+  const prog=PROGRAMS[progIdx];
+  document.getElementById("filename").textContent=prog.name;
+  document.getElementById("progtitle").textContent=prog.title;
+  const box=document.getElementById("codebox"); box.innerHTML="";
+  let totalClass=0;
+  prog.lines.forEach((line,li)=>{
+    const row=document.createElement("div"); row.className="ln";
+    const num=document.createElement("span"); num.className="num"; num.textContent=li+1; row.appendChild(num);
+    const content=document.createElement("span"); content.className="content";
+    line.forEach((tok,ti)=>{
+      if(tok.c===null){const s=document.createElement("span");s.className="plain";s.textContent=tok.t;content.appendChild(s);}
+      else{
+        totalClass++;
+        const key=li+"-"+ti;
+        const span=document.createElement("span");
+        span.className="tok"; span.dataset.key=key; span.dataset.correct=tok.c; span.textContent=tok.t;
+        const chosen=answers[key];
+        if(chosen){span.classList.add("tagged","t-"+chosen);}
+        span.onclick=()=>onTokenClick(key,span);
+        content.appendChild(span);
+      }
+    });
+    row.appendChild(content); box.appendChild(row);
+  });
+  document.getElementById("total").textContent=totalClass;
+}
+function onTokenClick(key,span){
+  if(erasing){delete answers[key];span.className="tok";countTagged();return;}
+  if(!activeCat){flashMsg("Primero elige una categoría en la paleta →");return;}
+  answers[key]=activeCat; span.className="tok tagged t-"+activeCat; countTagged();
+}
+function countTagged(){
+  document.getElementById("pts").textContent=Object.keys(answers).length;
+  document.getElementById("msg").textContent="Has clasificado "+Object.keys(answers).length+" token(s). Pulsa Verificar cuando termines.";
+  hideFb();
+}
+function verificar(){
+  let total=0,correct=0,wrong=0,missing=0;
+  const spans=document.querySelectorAll("#codebox .tok");
+  spans.forEach(sp=>{
+    total++;
+    const key=sp.dataset.key,good=sp.dataset.correct,chosen=answers[key];
+    sp.classList.remove("correct","wrong","missed","reveal","tagged");
+    CATS.forEach(c=>sp.classList.remove("t-"+c.id));
+    if(!chosen){sp.classList.add("missed");missing++;return;}
+    if(chosen===good){sp.classList.add("correct");correct++;}
+    else{sp.classList.add("wrong");wrong++;}
+  });
+  document.getElementById("pts").textContent=correct;
+  document.getElementById("total").textContent=total;
+  const pct=Math.round(correct/total*100);
+  const fb=document.getElementById("fb"); fb.classList.add("show");
+  document.getElementById("legend").style.display="flex";
+  let txt="Aciertos: <b>"+correct+"</b> · Errores: <b>"+wrong+"</b> · Faltaron: <b>"+missing+"</b> · Logro: <b>"+pct+"%</b>. ";
+  attempted[progIdx]=true;
+  if(pct===100){
+    fb.className="fb show good"; txt+="¡Excelente! Clasificaste todo correctamente.";
+    solvedFlags[progIdx]=true; renderLevels();
+    document.getElementById("revealBtn").classList.remove("show");
+  }else{
+    fb.className="fb show mid";
+    txt+="Los tokens en verde están bien; los rojos, mal; los subrayados quedaron sin clasificar. Corrige y verifica de nuevo.";
+    document.getElementById("revealBtn").classList.add("show");
+  }
+  fb.innerHTML=txt;
+  document.getElementById("msg").textContent="Corrige y vuelve a verificar, o consulta las respuestas.";
+}
+function verRespuestas(){
+  const spans=document.querySelectorAll("#codebox .tok");
+  spans.forEach(sp=>{
+    sp.classList.remove("correct","wrong","missed","tagged");
+    CATS.forEach(c=>sp.classList.remove("t-"+c.id));
+    sp.classList.add("reveal","t-"+sp.dataset.correct);
+  });
+  const fb=document.getElementById("fb"); fb.className="fb show mid";
+  fb.innerHTML="Respuestas mostradas con el color de cada categoría. Estúdialas, pulsa <b>Reiniciar</b> e inténtalo de nuevo sin ayuda.";
+  document.getElementById("msg").textContent="Modo respuestas. Reinicia para practicar otra vez.";
+}
+function reiniciar(){
+  answers={}; renderCode();
+  document.getElementById("pts").textContent=0; hideFb();
+  document.getElementById("legend").style.display="none";
+  document.getElementById("revealBtn").classList.remove("show");
+  document.getElementById("msg").textContent="Reiniciado. Vuelve a clasificar los tokens.";
+}
+function resetState(){answers={};activeCat=null;erasing=false;}
+function modoBorrar(){
+  erasing=!erasing;
+  if(erasing){activeCat=null;renderCats();}
+  syncEraseBtn();updateSelInfo();
+}
+function syncEraseBtn(){
+  const b=document.getElementById("eraseBtn");
+  b.textContent="Modo borrar: "+(erasing?"ON":"OFF");
+  b.style.background=erasing?"#fbe9e9":"#fff";
+}
+function hideFb(){document.getElementById("fb").classList.remove("show");}
+let msgTimer=null;
+function flashMsg(t){
+  const m=document.getElementById("msg");
+  m.textContent=t;m.style.color="var(--err)";
+  clearTimeout(msgTimer);msgTimer=setTimeout(()=>{m.style.color="#5c6a7a";},1800);
+}
+function renderAll(){
+  renderLevels();renderCats();renderCode();updateSelInfo();syncEraseBtn();
+  document.getElementById("pts").textContent=0;hideFb();
+  document.getElementById("legend").style.display="none";
+  document.getElementById("revealBtn").classList.remove("show");
+  document.getElementById("msg").textContent="Elige una categoría y comienza a clasificar.";
+}
+renderAll();
+</script>
+</body>
+</html>
